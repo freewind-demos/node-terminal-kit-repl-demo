@@ -3,9 +3,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "node index.js"
+    "build": "tsc",
+    "start": "node dist/index.js"
   },
   "dependencies": {
     "terminal-kit": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.9.1",
+    "@types/terminal-kit": "^2.5.7",
+    "typescript": "^5.9.3"
   }
 }
