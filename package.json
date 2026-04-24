@@ -1,5 +1,5 @@
 {
-  "name": "node-terminal-kit-hello-world-demo",
+  "name": "node-terminal-kit-repl-demo",
   "version": "1.0.0",
   "type": "module",
   "scripts": {

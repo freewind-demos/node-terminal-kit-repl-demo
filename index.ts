@@ -1,64 +1,81 @@
 import termKit from "terminal-kit"
 
 const terminal = termKit.terminal
-let count = 0
+const history: string[] = []
+const spinnerFrames = ["|", "/", "-", "\\"]
 
-function clearAndDrawFrame(): void {
+function render(status = "状态: 空闲"): void {
   terminal.clear()
-  terminal.bold.cyan("\n\n     Terminal-Kit Counter Demo\n\n")
-  terminal.dim("   Press Up/Down to change | Press Esc or q to quit\n\n")
+  terminal.bold.cyan("Terminal-Kit REPL Demo\n\n")
+  terminal.dim("输入内容回车，1 秒后回复；Ctrl+C / Esc 退出\n\n")
+
+  const visibleLines = history.slice(-10)
+  if (visibleLines.length === 0) {
+    terminal.dim("暂无消息\n")
+  } else {
+    for (const line of visibleLines) {
+      terminal(`${line}\n`)
+    }
+  }
+
+  terminal(`\n${status}\n\n`)
 }
 
-function drawCounter(): void {
-  terminal.saveCursor()
-  terminal.moveTo(25, 8)
-  terminal.bold.white(`[ ${count >= 0 ? "+" : ""}${count} ]`)
-  terminal.restoreCursor()
+async function showSpinner(): Promise<void> {
+  let spinnerIndex = 0
+
+  await new Promise<void>((resolve) => {
+    const spinnerTimer = setInterval(() => {
+      render(`正在接收 ${spinnerFrames[spinnerIndex]}`)
+      spinnerIndex = (spinnerIndex + 1) % spinnerFrames.length
+    }, 100)
+
+    render(`正在接收 ${spinnerFrames[spinnerIndex]}`)
+
+    setTimeout(() => {
+      clearInterval(spinnerTimer)
+      resolve()
+    }, 1000)
+  })
 }
 
-function drawBar(): void {
-  terminal.saveCursor()
-  terminal.moveTo(15, 10)
-  terminal.dim("[")
-  const barWidth = 40
-  const filled = Math.max(0, Math.min(barWidth, Math.round(barWidth / 2 + count)))
-  terminal.bgCyan(" ".repeat(filled))
-  terminal.bgWhite(" ".repeat(barWidth - filled))
-  terminal.dim("]")
-  terminal.restoreCursor()
+async function main(): Promise<void> {
+  const exit = (): never => {
+    terminal.grabInput(false)
+    terminal.styleReset()
+    terminal.clear()
+    terminal.green("Bye\n")
+    process.exit(0)
+  }
+
+  process.on("SIGINT", exit)
+
+  while (true) {
+    render()
+    terminal.green("> ")
+
+    const value = await terminal.inputField({ cancelable: true }).promise
+    const submittedValue = typeof value === "string" ? value : ""
+
+    if (typeof value !== "string") {
+      exit()
+    }
+
+    terminal("\n")
+
+    const trimmed = submittedValue.trim()
+    if (!trimmed) {
+      continue
+    }
+
+    history.push(`你: ${trimmed}`)
+    await showSpinner()
+    history.push(`它: 收到：${trimmed}`)
+  }
 }
 
-function render(): void {
-  clearAndDrawFrame()
-  drawCounter()
-  drawBar()
-}
-
-function exit(): never {
+main().catch((error: unknown) => {
   terminal.grabInput(false)
-  terminal.clear()
-  terminal.green("Goodbye!\n")
-  process.exit(0)
-}
-
-terminal.grabInput(true)
-
-terminal.on("key", (key: string) => {
-  if (key === "UP") {
-    count += 1
-    render()
-    return
-  }
-
-  if (key === "DOWN") {
-    count -= 1
-    render()
-    return
-  }
-
-  if (key === "ESCAPE" || key.toLowerCase() === "q" || key === "CTRL_C") {
-    exit()
-  }
+  console.error(error)
+  process.exit(1)
 })
-
-render()
