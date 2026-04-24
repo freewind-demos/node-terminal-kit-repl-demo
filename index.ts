@@ -1,24 +1,11 @@
 import termKit from "terminal-kit"
 
 const terminal = termKit.terminal
-const history: string[] = []
 const spinnerFrames = ["|", "/", "-", "\\"]
 
-function render(status = "状态: 空闲"): void {
-  terminal.clear()
-  terminal.bold.cyan("Terminal-Kit REPL Demo\n\n")
-  terminal.dim("输入内容回车，1 秒后回复；Ctrl+C / Esc 退出\n\n")
-
-  const visibleLines = history.slice(-10)
-  if (visibleLines.length === 0) {
-    terminal.dim("暂无消息\n")
-  } else {
-    for (const line of visibleLines) {
-      terminal(`${line}\n`)
-    }
-  }
-
-  terminal(`\n${status}\n\n`)
+function writeCurrentLine(content: string): void {
+  terminal("\r\x1b[2K")
+  terminal(content)
 }
 
 async function showSpinner(): Promise<void> {
@@ -26,11 +13,11 @@ async function showSpinner(): Promise<void> {
 
   await new Promise<void>((resolve) => {
     const spinnerTimer = setInterval(() => {
-      render(`正在接收 ${spinnerFrames[spinnerIndex]}`)
+      writeCurrentLine(`它: 正在输入 ${spinnerFrames[spinnerIndex]}`)
       spinnerIndex = (spinnerIndex + 1) % spinnerFrames.length
     }, 100)
 
-    render(`正在接收 ${spinnerFrames[spinnerIndex]}`)
+    writeCurrentLine(`它: 正在输入 ${spinnerFrames[spinnerIndex]}`)
 
     setTimeout(() => {
       clearInterval(spinnerTimer)
@@ -43,15 +30,16 @@ async function main(): Promise<void> {
   const exit = (): never => {
     terminal.grabInput(false)
     terminal.styleReset()
-    terminal.clear()
-    terminal.green("Bye\n")
+    writeCurrentLine("")
+    terminal("\n")
     process.exit(0)
   }
 
   process.on("SIGINT", exit)
+  terminal.bold.cyan("Terminal-Kit chat-style REPL demo\n")
+  terminal.dim("输入内容回车，消息自然下滚；Ctrl+C / Esc 退出\n\n")
 
   while (true) {
-    render()
     terminal.green("> ")
 
     const value = await terminal.inputField({ cancelable: true }).promise
@@ -68,9 +56,10 @@ async function main(): Promise<void> {
       continue
     }
 
-    history.push(`你: ${trimmed}`)
+    terminal(`你: ${trimmed}\n`)
     await showSpinner()
-    history.push(`它: 收到：${trimmed}`)
+    writeCurrentLine(`它: 收到：${trimmed}`)
+    terminal("\n")
   }
 }
 
