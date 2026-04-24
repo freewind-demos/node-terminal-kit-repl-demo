@@ -1,0 +1,11 @@
+{
+  "name": "node-terminal-kit-hello-world-demo",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "terminal-kit": "^3.0.0"
+  }
+}
